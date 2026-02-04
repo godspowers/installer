@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Infinity Upload | Secure Cloud Storage</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Ionicons -->
+    <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+    <script nomodule src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Outfit', 'sans-serif'] },
+                    colors: {
+                        dark: '#0f172a',
+                        glass: 'rgba(255, 255, 255, 0.05)',
+                        'glass-high': 'rgba(255, 255, 255, 0.1)',
+                    },
+                    animation: {
+                        'float': 'float 8s ease-in-out infinite',
+                        'fade-in': 'fadeIn 0.5s ease-out forwards',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #020617;
+            background-image:
+                radial-gradient(at 0% 0%, hsla(253, 16%, 7%, 1) 0, transparent 50%),
+                radial-gradient(at 50% 0%, hsla(225, 39%, 30%, 1) 0, transparent 50%),
+                radial-gradient(at 100% 0%, hsla(339, 49%, 30%, 1) 0, transparent 50%);
+            color: #f8fafc;
+            min-height: 100vh;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .glass-nav {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Hide scrollbar for clean UI but allow scroll */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+
+<body class="overflow-x-hidden text-slate-200">
+
+    <!-- ================= NAVIGATION ================= -->
+    <nav class="fixed top-0 w-full z-50 glass-nav transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo -->
+                <div class="flex items-center gap-2 cursor-pointer z-50" onclick="navigateTo('landing')">
+                    <div
+                        class="w-8 h-8 rounded-lg bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                        <ion-icon name="infinite" class="text-white text-xl"></ion-icon>
+                    </div>
+                    <span class="font-bold text-xl tracking-tight text-white">Infinity</span>
+                </div>
+
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex items-center gap-4">
+                    <div id="nav-guest" class="flex items-center gap-4">
+                        <button onclick="navigateTo('auth', 'login')"
+                            class="text-sm font-medium text-slate-300 hover:text-white transition">Sign In</button>
+                        <button onclick="navigateTo('auth', 'signup')"
+                            class="text-sm font-medium bg-white text-black px-4 py-2 rounded-full hover:bg-slate-200 transition shadow-lg shadow-white/10 hover:shadow-white/20">
+                            Get Started
+                        </button>
+                    </div>
+                    <div id="nav-user" class="hidden items-center gap-4">
+                        <span id="user-display-name" class="text-sm text-slate-300 font-medium"></span>
+                        <div class="h-6 w-px bg-slate-700"></div>
+                        <button onclick="logout()"
+                            class="p-2 rounded-full hover:bg-white/10 text-slate-400 hover:text-red-400 transition"
+                            title="Logout">
+                            <ion-icon name="log-out-outline" class="text-xl"></ion-icon>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mobile Menu Button -->
+                <button class="md:hidden text-2xl text-white p-2 z-50 focus:outline-none" onclick="toggleMobileMenu()">
+                    <ion-icon name="menu-outline" id="mobile-menu-icon"></ion-icon>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Dropdown Menu -->
+        <div id="mobile-menu"
+            class="fixed inset-0 bg-slate-950/95 backdrop-blur-xl z-40 transform translate-x-full transition-transform duration-300 flex flex-col items-center justify-center gap-8 md:hidden">
+            <div id="mobile-nav-guest" class="flex flex-col items-center gap-6 w-full px-8">
+                <button onclick="navigateTo('auth', 'login'); toggleMobileMenu()"
+                    class="text-xl font-medium text-slate-300">Sign In</button>
+                <button onclick="navigateTo('auth', 'signup'); toggleMobileMenu()"
+                    class="text-xl font-medium bg-indigo-600 text-white w-full py-4 rounded-xl shadow-lg shadow-indigo-600/30">Get
+                    Started</button>
+            </div>
+            <div id="mobile-nav-user" class="hidden flex-col items-center gap-6 w-full px-8">
+                <div class="flex flex-col items-center gap-2 mb-4">
+                    <div
+                        class="w-16 h-16 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-500 flex items-center justify-center text-3xl font-bold text-white">
+                        <ion-icon name="person"></ion-icon>
+                    </div>
+                    <span id="mobile-user-name" class="text-xl font-bold text-white">User</span>
+                </div>
+                <button onclick="navigateTo('dashboard'); toggleMobileMenu()"
+                    class="text-lg w-full py-3 rounded-lg glass">Dashboard</button>
+                <button onclick="logout(); toggleMobileMenu()" class="text-lg text-red-400 w-full py-3">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ================= VIEWS CONTAINER ================= -->
+    <div id="app-container" class="pt-16 min-h-screen relative flex flex-col">
+
+        <!-- Ambient Background Orbs -->
+        <div
+            class="fixed top-20 left-[-100px] w-96 h-96 bg-indigo-600/20 rounded-full blur-[120px] -z-10 animate-float pointer-events-none">
+        </div>
+        <div class="fixed bottom-0 right-[-100px] w-80 h-80 bg-purple-600/10 rounded-full blur-[100px] -z-10 animate-float pointer-events-none"
+            style="animation-delay: 2s"></div>
+
+        <!-- 1. LANDING PAGE VIEW -->
+        <section id="view-landing" class="view-section transition-opacity duration-500 flex-1 flex flex-col">
+            <div
+                class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center flex flex-col justify-center items-center">
+
+                <div
+                    class="inline-flex items-center gap-2 px-3 py-1 rounded-full glass border border-indigo-500/30 text-indigo-300 text-xs font-medium mb-8 animate-fade-in shadow-[0_0_15px_rgba(99,102,241,0.3)]">
+                    <span class="relative flex h-2 w-2">
+                        <span
+                            class="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-indigo-500"></span>
+                    </span>
+                    Live Persistence Update
+                </div>
+
+                <h1 class="text-5xl md:text-7xl lg:text-8xl font-bold tracking-tight mb-6 animate-fade-in leading-tight"
+                    style="animation-delay: 0.1s">
+                    Your files, <br>
+                    <span
+                        class="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 drop-shadow-2xl">everywhere.</span>
+                </h1>
+
+                <p class="text-lg text-slate-400 max-w-2xl mx-auto mb-10 animate-fade-in px-4"
+                    style="animation-delay: 0.2s">
+                    Securely upload, view, and manage your documents from any device. Now with local browser persistence
+                    so your files stay with you.
+                </p>
+
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-4 w-full sm:w-auto animate-fade-in px-4"
+                    style="animation-delay: 0.3s">
+                    <button onclick="navigateTo('auth', 'signup')"
+                        class="w-full sm:w-auto px-8 py-4 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-semibold shadow-lg shadow-indigo-500/25 transition transform hover:scale-[1.02] active:scale-[0.98]">
+                        Create Free Account
+                    </button>
+                    <button
+                        class="w-full sm:w-auto px-8 py-4 rounded-full glass hover:bg-white/5 text-white font-medium transition flex items-center justify-center gap-2 border border-white/10">
+                        <ion-icon name="play-circle-outline" class="text-xl"></ion-icon>
+                        Watch Demo
+                    </button>
+                </div>
+
+                <!-- Features Grid -->
+                <div class="grid md:grid-cols-3 gap-6 mt-20 text-left w-full animate-fade-in px-4"
+                    style="animation-delay: 0.5s">
+                    <div
+                        class="glass p-8 rounded-2xl hover:bg-white/5 transition duration-300 border border-transparent hover:border-indigo-500/30 group">
+                        <div
+                            class="w-12 h-12 rounded-xl bg-indigo-500/20 flex items-center justify-center text-indigo-400 mb-4 group-hover:scale-110 transition">
+                            <ion-icon name="save-outline" class="text-2xl"></ion-icon>
+                        </div>
+                        <h3 class="text-xl font-semibold mb-2 text-white">Local Persistence</h3>
+                        <p class="text-slate-400 text-sm leading-relaxed">Files are stored securely in your browser's
+                            local database. Refresh freely.</p>
+                    </div>
+                    <div
+                        class="glass p-8 rounded-2xl hover:bg-white/5 transition duration-300 border border-transparent hover:border-purple-500/30 group">
+                        <div
+                            class="w-12 h-12 rounded-xl bg-purple-500/20 flex items-center justify-center text-purple-400 mb-4 group-hover:scale-110 transition">
+                            <ion-icon name="phone-portrait-outline" class="text-2xl"></ion-icon>
+                        </div>
+                        <h3 class="text-xl font-semibold mb-2 text-white">Mobile Ready</h3>
+                        <p class="text-slate-400 text-sm leading-relaxed">Fully responsive design that adapts perfectly
+                            to phones, tablets, and desktops.</p>
+                    </div>
+                    <div
+                        class="glass p-8 rounded-2xl hover:bg-white/5 transition duration-300 border border-transparent hover:border-pink-500/30 group">
+                        <div
+                            class="w-12 h-12 rounded-xl bg-pink-500/20 flex items-center justify-center text-pink-400 mb-4 group-hover:scale-110 transition">
+                            <ion-icon name="eye-outline" class="text-2xl"></ion-icon>
+                        </div>
+                        <h3 class="text-xl font-semibold mb-2 text-white">Instant Preview</h3>
+                        <p class="text-slate-400 text-sm leading-relaxed">View your images and documents instantly
+                            without downloading them first.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. AUTH VIEW -->
+        <section id="view-auth" class="view-section hidden flex-1 flex items-center justify-center px-4 py-12">
+            <div class="w-full max-w-md glass p-8 rounded-2xl relative overflow-hidden shadow-2xl animate-fade-in">
+                <!-- Decorative top line -->
+                <div
+                    class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500">
+                </div>
+
+                <div class="text-center mb-8">
+                    <h2 id="auth-title" class="text-3xl font-bold mb-2 text-white">Welcome Back</h2>
+                    <p id="auth-subtitle" class="text-slate-400 text-sm">Enter your details to access your dashboard</p>
+                </div>
+
+                <form id="auth-form" onsubmit="handleAuth(event)" class="space-y-5">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1 ml-1 tracking-wider">USERNAME</label>
+                        <input type="text" id="username" required
+                            class="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3.5 text-white focus:outline-none focus:border-indigo-500 transition focus:ring-1 focus:ring-indigo-500/50 placeholder-slate-600"
+                            placeholder="e.g. Neo">
+                    </div>
+                    <div id="email-field">
+                        <label class="block text-xs font-bold text-slate-400 mb-1 ml-1 tracking-wider">EMAIL</label>
+                        <input type="email"
+                            class="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3.5 text-white focus:outline-none focus:border-indigo-500 transition placeholder-slate-600"
+                            placeholder="name@example.com">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 mb-1 ml-1 tracking-wider">PASSWORD</label>
+                        <input type="password" required
+                            class="w-full bg-slate-900/50 border border-slate-700 rounded-xl px-4 py-3.5 text-white focus:outline-none focus:border-indigo-500 transition placeholder-slate-600"
+                            placeholder="••••••••">
+                    </div>
+
+                    <button type="submit"
+                        class="w-full py-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold tracking-wide transition shadow-lg shadow-indigo-600/20 mt-4 active:scale-[0.98]">
+                        <span id="auth-btn-text">Sign In</span>
+                    </button>
+                </form>
+
+                <div class="mt-8 text-center text-sm">
+                    <p class="text-slate-500">
+                        <span id="auth-switch-text">Don't have an account?</span>
+                        <button onclick="toggleAuthMode()"
+                            class="text-indigo-400 hover:text-indigo-300 font-semibold ml-1 underline decoration-indigo-400/30"
+                            id="auth-switch-btn">Sign Up</button>
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. DASHBOARD VIEW -->
+        <section id="view-dashboard"
+            class="view-section hidden w-full h-[calc(100vh-64px)] overflow-hidden flex flex-col md:flex-row">
+
+            <!-- Mobile Tab Bar (Visible only on small screens) -->
+            <div class="md:hidden flex overflow-x-auto gap-2 p-4 glass-nav border-b border-white/5 scrollbar-hide">
+                <button onclick="switchDashTab('all')"
+                    class="dash-tab-mobile active whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium border border-white/10">Overview</button>
+                <button onclick="switchDashTab('images')"
+                    class="dash-tab-mobile whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium border border-white/10">Pictures</button>
+                <button onclick="switchDashTab('docs')"
+                    class="dash-tab-mobile whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium border border-white/10">Docs</button>
+                <button onclick="switchDashTab('others')"
+                    class="dash-tab-mobile whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium border border-white/10">Others</button>
+            </div>
+
+            <!-- Sidebar (Desktop) -->
+            <aside class="w-64 glass border-r border-white/5 p-6 hidden md:flex flex-col h-full z-10">
+                <div class="mb-8">
+                    <p class="text-xs font-bold text-slate-500 uppercase tracking-widest mb-4">My Library</p>
+                    <nav class="space-y-2">
+                        <button onclick="switchDashTab('all')"
+                            class="dash-tab active w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:bg-white/5 transition text-left group">
+                            <ion-icon name="grid-outline" class="text-lg group-[.active]:text-white"></ion-icon>
+                            Overview
+                        </button>
+                        <button onclick="switchDashTab('images')"
+                            class="dash-tab w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:bg-white/5 transition text-left group">
+                            <ion-icon name="images-outline" class="text-lg group-[.active]:text-indigo-400"></ion-icon>
+                            Pictures
+                        </button>
+                        <button onclick="switchDashTab('docs')"
+                            class="dash-tab w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:bg-white/5 transition text-left group">
+                            <ion-icon name="document-text-outline"
+                                class="text-lg group-[.active]:text-blue-400"></ion-icon> Documents
+                        </button>
+                        <button onclick="switchDashTab('others')"
+                            class="dash-tab w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-slate-400 hover:bg-white/5 transition text-left group">
+                            <ion-icon name="cube-outline" class="text-lg group-[.active]:text-purple-400"></ion-icon>
+                            Others
+                        </button>
+                    </nav>
+                </div>
+
+                <div
+                    class="mt-auto glass p-4 rounded-xl bg-gradient-to-br from-indigo-900/20 to-purple-900/20 border border-white/5">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-indigo-300 uppercase tracking-wider">Storage</span>
+                        <span class="text-xs text-indigo-300 font-mono" id="storage-text">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                        <div id="storage-bar"
+                            class="bg-indigo-500 h-1.5 rounded-full w-[1%] transition-all duration-1000"></div>
+                    </div>
+                    <p class="text-[10px] text-slate-500 mt-2">Local Browser Storage</p>
+                </div>
+            </aside>
+
+            <!-- Main Dashboard Content -->
+            <main class="flex-1 flex flex-col h-full overflow-hidden bg-slate-950/30">
+                <header class="p-6 md:p-8 flex items-end justify-between border-b border-white/5 bg-slate-900/20">
+                    <div>
+                        <h2 class="text-3xl font-bold text-white mb-1" id="dash-header-title">Overview</h2>
+                        <p class="text-slate-400 text-sm">Manage your secure files</p>
+                    </div>
+                </header>
+
+                <!-- Dynamic Content Area -->
+                <div class="flex-1 overflow-y-auto custom-scrollbar p-4 md:p-8">
+
+                    <!-- UPLOAD ZONES -->
+
+                    <!-- Type: PICTURES -->
+                    <div id="zone-images" class="dash-zone group hidden mb-8">
+                        <label
+                            class="block w-full h-48 border-2 border-dashed border-indigo-500/20 hover:border-indigo-500/60 hover:bg-indigo-500/5 rounded-2xl transition-all cursor-pointer flex flex-col items-center justify-center gap-3 relative overflow-hidden group-hover:shadow-[0_0_30px_rgba(99,102,241,0.1)]">
+                            <input type="file" class="hidden" multiple accept="image/*"
+                                onchange="handleUpload(this.files, 'images')">
+                            <div
+                                class="w-14 h-14 rounded-full bg-indigo-500/10 flex items-center justify-center text-indigo-400 group-hover:scale-110 group-hover:bg-indigo-500/20 transition duration-300">
+                                <ion-icon name="cloud-upload" class="text-2xl"></ion-icon>
+                            </div>
+                            <div class="text-center z-10">
+                                <p class="font-medium text-white text-lg">Upload Pictures</p>
+                                <p class="text-xs text-slate-500 mt-1">JPG, PNG, GIF (Max 1MB for storage)</p>
+                            </div>
+                        </label>
+                    </div>
+
+                    <!-- Type: DOCS -->
+                    <div id="zone-docs" class="dash-zone group hidden mb-8">
+                        <label
+                            class="block w-full h-48 border-2 border-dashed border-blue-500/20 hover:border-blue-500/60 hover:bg-blue-500/5 rounded-2xl transition-all cursor-pointer flex flex-col items-center justify-center gap-3 relative overflow-hidden group-hover:shadow-[0_0_30px_rgba(59,130,246,0.1)]">
+                            <input type="file" class="hidden" multiple accept=".pdf,.doc,.docx,.txt"
+                                onchange="handleUpload(this.files, 'docs')">
+                            <div
+                                class="w-14 h-14 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-400 group-hover:scale-110 group-hover:bg-blue-500/20 transition duration-300">
+                                <ion-icon name="document-text" class="text-2xl"></ion-icon>
+                            </div>
+                            <div class="text-center z-10">
+                                <p class="font-medium text-white text-lg">Upload Documents</p>
+                                <p class="text-xs text-slate-500 mt-1">PDF, TXT, DOCX</p>
+                            </div>
+                        </label>
+                    </div>
+
+                    <!-- Type: OTHERS -->
+                    <div id="zone-others" class="dash-zone group hidden mb-8">
+                        <label
+                            class="block w-full h-48 border-2 border-dashed border-purple-500/20 hover:border-purple-500/60 hover:bg-purple-500/5 rounded-2xl transition-all cursor-pointer flex flex-col items-center justify-center gap-3 relative overflow-hidden group-hover:shadow-[0_0_30px_rgba(168,85,247,0.1)]">
+                            <input type="file" class="hidden" multiple onchange="handleUpload(this.files, 'others')">
+                            <div
+                                class="w-14 h-14 rounded-full bg-purple-500/10 flex items-center justify-center text-purple-400 group-hover:scale-110 group-hover:bg-purple-500/20 transition duration-300">
+                                <ion-icon name="cube" class="text-2xl"></ion-icon>
+                            </div>
+                            <div class="text-center z-10">
+                                <p class="font-medium text-white text-lg">Upload Any File</p>
+                                <p class="text-xs text-slate-500 mt-1">ZIP, EXE, BIN</p>
+                            </div>
+                        </label>
+                    </div>
+
+                    <!-- General Drop Zone for 'Overview' Tab -->
+                    <div id="zone-all" class="dash-zone mb-8">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <!-- Shortcut to triggers -->
+                            <button onclick="switchDashTab('images')"
+                                class="glass p-6 rounded-2xl hover:bg-white/5 transition text-left flex flex-col gap-4 border border-indigo-500/10 hover:border-indigo-500/30 group">
+                                <div
+                                    class="w-12 h-12 rounded-lg bg-indigo-500/20 flex items-center justify-center text-indigo-400 group-hover:text-indigo-300 transition">
+                                    <ion-icon name="image" class="text-2xl"></ion-icon>
+                                </div>
+                                <div>
+                                    <span class="font-semibold text-white block">Upload Photos</span>
+                                    <span class="text-xs text-slate-500">Add to Gallery</span>
+                                </div>
+                            </button>
+                            <button onclick="switchDashTab('docs')"
+                                class="glass p-6 rounded-2xl hover:bg-white/5 transition text-left flex flex-col gap-4 border border-blue-500/10 hover:border-blue-500/30 group">
+                                <div
+                                    class="w-12 h-12 rounded-lg bg-blue-500/20 flex items-center justify-center text-blue-400 group-hover:text-blue-300 transition">
+                                    <ion-icon name="document-text" class="text-2xl"></ion-icon>
+                                </div>
+                                <div>
+                                    <span class="font-semibold text-white block">Upload Docs</span>
+                                    <span class="text-xs text-slate-500">PDFs & Text</span>
+                                </div>
+                            </button>
+                            <button onclick="switchDashTab('others')"
+                                class="glass p-6 rounded-2xl hover:bg-white/5 transition text-left flex flex-col gap-4 border border-purple-500/10 hover:border-purple-500/30 group">
+                                <div
+                                    class="w-12 h-12 rounded-lg bg-purple-500/20 flex items-center justify-center text-purple-400 group-hover:text-purple-300 transition">
+                                    <ion-icon name="cube" class="text-2xl"></ion-icon>
+                                </div>
+                                <div>
+                                    <span class="font-semibold text-white block">Upload Others</span>
+                                    <span class="text-xs text-slate-500">Archives & More</span>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- RECENT FILES GRID -->
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold text-white">Recent Files</h3>
+                            <button onclick="clearFiles()" class="text-xs text-red-400 hover:text-red-300">Clear
+                                All</button>
+                        </div>
+                        <div id="files-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 pb-20">
+                            <!-- JS Injected Items -->
+                            <p
+                                class="text-slate-500 text-sm col-span-full text-center py-20 bg-glass rounded-2xl border border-white/5 flex flex-col items-center gap-2">
+                                <ion-icon name="cloud-offline-outline" class="text-3xl opacity-50"></ion-icon>
+                                No files uploaded yet.
+                            </p>
+                        </div>
+                    </div>
+
+                </div>
+            </main>
+        </section>
+
+    </div>
+
+    <!-- PREVIEW MODAL -->
+    <div id="preview-modal"
+        class="fixed inset-0 z-[100] bg-black/90 backdrop-blur-md hidden flex items-center justify-center p-4">
+        <div class="relative w-full max-w-4xl max-h-[90vh] glass rounded-2xl p-2 flex flex-col">
+            <div class="flex justify-between items-center p-4 border-b border-white/10">
+                <h3 id="modal-title" class="font-bold text-white truncate">Preview</h3>
+                <button onclick="closeModal()"
+                    class="w-8 h-8 rounded-full bg-white/10 hover:bg-red-500/20 hover:text-red-400 flex items-center justify-center transition">
+                    <ion-icon name="close"></ion-icon>
+                </button>
+            </div>
+            <div id="modal-content" class="flex-1 overflow-auto p-4 flex items-center justify-center">
+                <!-- Content injected here -->
+            </div>
+            <div class="p-4 border-t border-white/10 flex justify-end gap-2">
+                <button onclick="closeModal()"
+                    class="px-4 py-2 rounded-lg text-slate-400 hover:bg-white/5">Close</button>
+                <button id="modal-download-btn"
+                    class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-medium shadow-lg">Download</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast"
+        class="fixed bottom-6 right-6 translate-y-24 opacity-0 transition-all duration-300 z-[100] glass bg-slate-900 border-l-4 border-indigo-500 px-6 py-4 rounded-r-lg shadow-2xl flex items-center gap-4 max-w-sm">
+        <div
+            class="w-8 h-8 rounded-full bg-indigo-500/20 text-indigo-400 flex items-center justify-center flex-shrink-0">
+            <ion-icon name="checkmark" class="text-xl"></ion-icon>
+        </div>
+        <div>
+            <h4 class="font-bold text-sm text-white">Success</h4>
+            <p class="text-xs text-slate-400 mt-1" id="toast-msg">Operation completed</p>
+        </div>
+    </div>
+
+    <script>
+        /* ================= STATE ================= */
+        const APP_KEY = 'infinity_upload_v2';
+        let state = {
+            user: null,
+            files: []
+        };
+
+        /* ================= INIT ================= */
+        function init() {
+            // Load persistent data
+            const savedData = localStorage.getItem(APP_KEY);
+            if (savedData) {
+                try {
+                    const parsed = JSON.parse(savedData);
+                    state.user = parsed.user || null;
+                    state.files = parsed.files || [];
+                } catch (e) {
+                    console.error("Data fail", e);
+                }
+            }
+
+            if (state.user) {
+                updateUserUI(state.user);
+            }
+
+            updateStorageUI();
+
+            // Check empty hash
+            navigateTo('landing');
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(APP_KEY, JSON.stringify(state));
+                updateStorageUI();
+            } catch (e) {
+                showToast("Storage Full! Cannot save file permanently.", "error");
+            }
+        }
+
+        /* ================= NAVIGATION ================= */
+        function navigateTo(viewId, subParam) {
+            // Guard
+            if (viewId === 'dashboard' && !state.user) {
+                navigateTo('auth', 'login');
+                return;
+            }
+
+            // Hide all
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+
+            // Show Target
+            const target = document.getElementById(`view-${viewId}`);
+            if (target) {
+                target.classList.remove('hidden');
+                target.classList.add('flex'); // Add flex for layout
+            }
+
+            // Logic
+            if (viewId === 'auth') setupAuthForm(subParam === 'signup');
+            if (viewId === 'dashboard') {
+                switchDashTab('all');
+                // Force layout update specifically for mobile charts if needed
+                renderFiles();
+            }
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            const icon = document.getElementById('mobile-menu-icon');
+
+            if (menu.classList.contains('translate-x-full')) {
+                menu.classList.remove('translate-x-full');
+                icon.name = 'close-outline';
+            } else {
+                menu.classList.add('translate-x-full');
+                icon.name = 'menu-outline';
+            }
+        }
+
+        /* ================= AUTH ================= */
+        let isSignup = false;
+        function setupAuthForm(signupMode) {
+            isSignup = signupMode;
+            document.getElementById('auth-title').innerText = isSignup ? "Create Account" : "Welcome Back";
+            document.getElementById('auth-btn-text').innerText = isSignup ? "Get Started" : "Sign In";
+            document.getElementById('email-field').classList.toggle('hidden', !isSignup);
+
+            const switchTxt = isSignup ? "Already have an account?" : "Don't have an account?";
+            const switchBtn = isSignup ? "Sign In" : "Sign Up";
+            document.getElementById('auth-switch-text').innerText = switchTxt;
+            document.getElementById('auth-switch-btn').innerText = switchBtn;
+        }
+
+        function toggleAuthMode() {
+            setupAuthForm(!isSignup);
+        }
+
+        function handleAuth(e) {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            if (!username) return;
+
+            state.user = username;
+            saveState();
+            updateUserUI(username);
+
+            showToast(`Welcome aboard, ${username}!`);
+            navigateTo('dashboard');
+        }
+
+        function updateUserUI(name) {
+            document.getElementById('nav-guest').classList.add('hidden');
+            document.getElementById('nav-user').classList.remove('hidden');
+            document.getElementById('nav-user').classList.add('flex');
+            document.getElementById('user-display-name').innerText = name;
+
+            // Mobile
+            document.getElementById('mobile-nav-guest').classList.add('hidden');
+            document.getElementById('mobile-nav-user').classList.remove('hidden');
+            document.getElementById('mobile-nav-user').classList.add('flex');
+            document.getElementById('mobile-user-name').innerText = name;
+        }
+
+        function logout() {
+            state.user = null;
+            saveState(); // Keep files? Let's keep files for now, or clear? Let's keep.
+
+            // Reset UI
+            document.getElementById('nav-user').classList.add('hidden');
+            document.getElementById('nav-guest').classList.remove('hidden');
+            document.getElementById('mobile-nav-user').classList.add('hidden');
+            document.getElementById('mobile-nav-guest').classList.remove('hidden');
+
+            navigateTo('landing');
+            showToast('Logged out');
+        }
+
+        /* ================= DASHBOARD & PERSISTENCE ================= */
+        let currentTab = 'all';
+
+        function switchDashTab(tabName) {
+            currentTab = tabName;
+
+            // Desktop Sidebar Select
+            document.querySelectorAll('.dash-tab').forEach(b => {
+                b.classList.remove('active', 'bg-white/10', 'text-white');
+                b.classList.add('text-slate-400');
+            });
+            const activeBtn = document.querySelector(`.dash-tab[onclick="switchDashTab('${tabName}')"]`);
+            if (activeBtn) {
+                activeBtn.classList.add('active', 'bg-white/10', 'text-white');
+                activeBtn.classList.remove('text-slate-400');
+            }
+
+            // Mobile Tab Select
+            document.querySelectorAll('.dash-tab-mobile').forEach(b => {
+                b.classList.remove('bg-white', 'text-black');
+                b.classList.add('border-white/10', 'text-white');
+            });
+            const activeMobKey = { 'all': 0, 'images': 1, 'docs': 2, 'others': 3 }[tabName];
+            const activeMob = document.querySelectorAll('.dash-tab-mobile')[activeMobKey];
+            if (activeMob) {
+                activeMob.classList.add('bg-white', 'text-black');
+            }
+
+            // Headers & Zones
+            document.querySelectorAll('.dash-zone').forEach(el => el.classList.add('hidden'));
+            const zone = document.getElementById(`zone-${tabName}`);
+            if (zone) zone.classList.remove('hidden');
+
+            const titles = { 'all': 'Overview', 'images': 'Pictures', 'docs': 'Documents', 'others': 'Others' };
+            document.getElementById('dash-header-title').innerText = titles[tabName];
+
+            renderFiles();
+        }
+
+        async function handleUpload(fileList, category) {
+            if (!fileList.length) return;
+            showToast("Processing files...", "info");
+
+            for (const file of fileList) {
+                // Check size (Limit 1.5MB for LS persistence safely)
+                const isSmall = file.size < 1500000;
+                let content = null;
+
+                if (isSmall) {
+                    content = await readFileAsDataURL(file);
+                }
+
+                const newFile = {
+                    id: Date.now() + Math.random().toString(),
+                    name: file.name,
+                    size: (file.size / 1024 / 1024).toFixed(2),
+                    type: file.type,
+                    category: category,
+                    date: new Date().toLocaleDateString(),
+                    content: content,
+                    isPersisted: isSmall
+                };
+
+                state.files.unshift(newFile);
+            }
+
+            saveState();
+            renderFiles();
+            showToast(`${fileList.length} files saved successfully!`);
+        }
+
+        function readFileAsDataURL(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function renderFiles() {
+            const grid = document.getElementById('files-grid');
+            grid.innerHTML = '';
+
+            const filtered = currentTab === 'all'
+                ? state.files
+                : state.files.filter(f => f.category === currentTab);
+
+            if (!filtered || filtered.length === 0) {
+                grid.innerHTML = `
+                <div class="col-span-full flex flex-col items-center justify-center py-20 opacity-50 border-2 border-dashed border-white/5 rounded-2xl">
+                    <ion-icon name="cloud-offline-outline" class="text-4xl mb-2"></ion-icon>
+                    <p>No files found here</p>
+                </div>`;
+                return;
+            }
+
+            filtered.forEach(file => {
+                let iconName = 'document-outline';
+                let colorClass = 'text-slate-400';
+
+                if (file.category === 'images' || file.type.startsWith('image/')) {
+                    iconName = 'image-outline';
+                    colorClass = 'text-indigo-400';
+                } else if (file.category === 'docs') {
+                    iconName = 'document-text-outline';
+                    colorClass = 'text-blue-400';
+                } else {
+                    iconName = 'cube-outline';
+                    colorClass = 'text-purple-400';
+                }
+
+                const card = document.createElement('div');
+                card.className = 'glass p-4 rounded-xl flex items-center gap-4 hover:bg-white/5 transition group animate-fade-in border border-white/5 hover:border-white/20';
+
+                // Content existence check
+                const canView = file.content ? true : false;
+                const viewBtn = canView ? `
+                    <button onclick="viewFile('${file.id}')" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-indigo-600 text-slate-400 hover:text-white flex items-center justify-center transition" title="View">
+                        <ion-icon name="eye"></ion-icon>
+                    </button>
+                    <button onclick="downloadFile('${file.id}')" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-green-600 text-slate-400 hover:text-white flex items-center justify-center transition" title="Download">
+                        <ion-icon name="cloud-download"></ion-icon>
+                    </button>
+                ` : `<span class="text-[10px] text-orange-400 italic">Too large to save</span>`;
+
+                card.innerHTML = `
+                    <div class="w-12 h-12 rounded-lg bg-slate-800/50 flex items-center justify-center ${colorClass}">
+                        <ion-icon name="${iconName}" class="text-2xl"></ion-icon>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h4 class="font-medium text-slate-200 truncate">${file.name}</h4>
+                        <div class="flex items-center gap-2 mt-1">
+                            <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-white/5 uppercase tracking-wide">${file.category}</span>
+                            <span class="text-xs text-slate-500">${file.size} MB</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        ${viewBtn}
+                        <button onclick="deleteFile('${file.id}')" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-red-500/20 text-slate-400 hover:text-red-400 flex items-center justify-center transition" title="Delete">
+                            <ion-icon name="trash"></ion-icon>
+                        </button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        /* ================= ACTIONS ================= */
+        function deleteFile(id) {
+            if (!confirm('Are you sure you want to delete this file?')) return;
+            state.files = state.files.filter(f => f.id !== id);
+            saveState();
+            renderFiles();
+            showToast("File deleted permanently.");
+        }
+
+        function clearFiles() {
+            if (!confirm('Clear ALL uploaded files? This cannot be undone.')) return;
+            state.files = [];
+            saveState();
+            renderFiles();
+            showToast("Library cleared.");
+        }
+
+        function viewFile(id) {
+            const file = state.files.find(f => f.id === id);
+            if (!file || !file.content) return;
+
+            const modal = document.getElementById('preview-modal');
+            const container = document.getElementById('modal-content');
+            const title = document.getElementById('modal-title');
+            const dlBtn = document.getElementById('modal-download-btn');
+
+            title.innerText = file.name;
+            dlBtn.onclick = () => downloadFile(id);
+
+            container.innerHTML = '';
+
+            if (file.type.startsWith('image/')) {
+                const img = document.createElement('img');
+                img.src = file.content;
+                img.className = 'max-w-full max-h-full rounded-lg shadow-2xl';
+                container.appendChild(img);
+            } else if (file.type === 'application/pdf') {
+                const iframe = document.createElement('iframe');
+                iframe.src = file.content;
+                iframe.className = 'w-full h-full rounded-lg';
+                container.appendChild(iframe);
+            } else {
+                container.innerHTML = `<div class="text-center">
+                    <ion-icon name="document-text" class="text-6xl text-slate-500 mb-4"></ion-icon>
+                    <p class="text-lg">Preview not available for this type.</p>
+                 </div>`;
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function downloadFile(id) {
+            const file = state.files.find(f => f.id === id);
+            if (!file || !file.content) return;
+
+            const a = document.createElement('a');
+            a.href = file.content;
+            a.download = file.name;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            showToast("Download started...");
+        }
+
+        function closeModal() {
+            document.getElementById('preview-modal').classList.add('hidden');
+        }
+
+        // Utils
+        function updateStorageUI() {
+            // Estimate size
+            const json = JSON.stringify(state);
+            const sizeBytes = new Blob([json]).size;
+            const sizeMB = (sizeBytes / 1024 / 1024).toFixed(2);
+            // Limit approx 5MB for local storage
+            const percent = Math.min((sizeBytes / 5000000) * 100, 100);
+
+            document.getElementById('storage-text').innerText = `${Math.round(percent)}%`;
+            document.getElementById('storage-bar').style.width = `${percent}%`;
+
+            if (percent > 80) document.getElementById('storage-bar').classList.replace('bg-indigo-500', 'bg-red-500');
+            else document.getElementById('storage-bar').classList.replace('bg-red-500', 'bg-indigo-500');
+        }
+
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = msg;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+
+            setTimeout(() => toast.classList.add('translate-y-24', 'opacity-0'), 3000);
+        }
+
+        // Run
+        init();
+
+    </script>
+</body>
+
+</html>
